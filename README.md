@@ -111,10 +111,35 @@ The splat-only editor's 114,520-parameter checkpoint reached F1 **1.00 update / 
 | `remi_adjust/partdata.py` | Synthetic attached-part data and layered 3D targets |
 | `remi_adjust/partgen.py` | Layered part generator and CLI |
 | `remi_adjust/parttrain.py` | Train the part generator on synthetic parts |
+| `remi_adjust/server.py` | Local viewport, camera render, FLUX and edit API |
+| `remi_adjust/splat_io.py` | Browser point preview and camera coordinate conversion |
+| `remi_adjust/static` | Viewport-first web UI |
 | `scripts/flux_edit.py` | Local FLUX.2 Klein image editing, optional |
 | `scripts/render_native_pair.py` | Blender 5.3 native render of source vs. repaired archive |
 | `examples/idol-patch-pilot` | Sample source, target, bank, views, and results |
 | `examples/new-part-pilot` | Cyan-knob new-part experiment, checkpoints, and failure analysis |
+
+## Web app
+
+The easiest way to test the workflow is the local viewport app:
+
+```sh
+python -m pip install -e ".[web]"
+python -m remi_adjust.server
+# open http://127.0.0.1:7860
+```
+
+1. Click **Try example** to load the held-out mushroom and its existing edit, or upload your own `splats.npz`.
+2. To start from an image instead, click **Generate from image**. This runs local IDOL and needs `pip install -e ".[idol]"` plus the installed Remi IDOL bundle.
+3. Orbit, zoom, and pan the 3D preview, then click **Render this view**.
+4. Edit the rendered image with **Run FLUX** (needs `pip install -e ".[flux]"`), or upload an edited image through the API/CLI.
+5. Click **Apply edit to splat**, orbit the updated splat, and download the new `splats.npz`.
+
+The browser viewport is a fast point-cloud preview of the splat, not a full 3DGS rasterizer. The **Render this view** image comes from the actual splat renderer on the server, using the camera you framed in the viewport. That keeps the interaction responsive while the authoritative image stays correct.
+
+The prototype loads Three.js from a CDN for the viewport. Vendor it locally if you need the app to run fully offline.
+
+The app stores sessions in temporary folders. The example edit is included so the whole flow can be tried without running FLUX or IDOL first.
 
 ## Quick start
 

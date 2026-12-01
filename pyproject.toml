@@ -30,6 +30,7 @@ idol = [
 ]
 # Local FLUX.2 Klein image editing. The 4B weights are about 16 GB.
 flux = ["accelerate>=1.0", "diffusers>=0.38", "safetensors>=0.4", "torchvision", "transformers>=4.56"]
+web = ["fastapi>=0.115", "python-multipart>=0.0.9", "uvicorn>=0.30"]
 dev = ["ruff>=0.9"]
 
 [project.scripts]
@@ -40,9 +41,13 @@ remi-idol-bench = "remi_adjust.idol_bench:main"
 remi-idol-repair = "remi_adjust.idol_repair:main"
 remi-partgen = "remi_adjust.partgen:main"
 remi-parttrain = "remi_adjust.parttrain:main"
+remi-ui = "remi_adjust.server:main"
 
 [tool.setuptools.packages.find]
 include = ["remi_adjust*"]
+
+[tool.setuptools.package-data]
+remi_adjust = ["static/*"]
 
 [tool.ruff]
 line-length = 120

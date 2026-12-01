@@ -44,6 +44,8 @@ python scripts/flux_edit.py \
   --out runs/knob/flux-knob-512.png --steps 10 --seed 11
 ```
 
+The web app's **Try example** button loads this exact source, render, guide, and checkpoint. Orbit the point-cloud preview, click **Render this view**, then **Apply edit to splat** to reproduce the failure interactively.
+
 Test the part generator on the calibrated FLUX guide with one command:
 
 ```sh

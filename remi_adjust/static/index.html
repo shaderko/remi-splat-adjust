@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remi Splat Adjust</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">R</span>
+      <div>
+        <h1>Remi Splat Adjust</h1>
+        <p>Orbit the splat, render a view, edit the image, apply the change in 3D.</p>
+      </div>
+    </div>
+    <div class="source-actions">
+      <label class="button secondary">
+        Upload splat
+        <input id="splatFile" type="file" accept=".npz">
+      </label>
+      <label class="button secondary">
+        Generate from image
+        <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp">
+      </label>
+      <button id="demoBtn" class="button secondary">Try example</button>
+      <button id="resetBtn" class="button ghost" disabled>Reset 3D</button>
+      <button id="downloadBtn" class="button ghost" disabled>Download splats</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="viewport-panel">
+      <div id="viewport" class="viewport"></div>
+      <div class="viewport-top">
+        <span id="sourceInfo" class="pill">No source loaded</span>
+        <span id="status" class="status">Upload a splat or generate one from an image.</span>
+      </div>
+      <div class="viewport-bottom">
+        <button id="renderBtn" class="button primary" disabled>Render this view</button>
+        <button id="fitBtn" class="button secondary" disabled>Reset camera</button>
+        <span class="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <section class="step">
+        <div class="step-head">
+          <span class="step-number">1</span>
+          <div>
+            <h2>Render the camera view</h2>
+            <p>Move the camera until the part you want to change is visible.</p>
+          </div>
+        </div>
+        <div class="image-card">
+          <img id="renderImg" alt="Rendered splat view">
+          <span class="image-label">Edit camera</span>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-number">2</span>
+          <div>
+            <h2>Edit the render</h2>
+            <p>FLUX runs locally. Keep the same square framing; only the changed pixels become the 3D edit.</p>
+          </div>
+        </div>
+        <textarea id="prompt" rows="3">Add a small cyan knob to the upper-left of the cap. Keep the mushroom, white background, camera, framing, and lighting unchanged.</textarea>
+        <div class="row">
+          <label class="small-field">Steps <input id="steps" type="number" min="1" max="50" value="10"></label>
+          <button id="fluxBtn" class="button primary" disabled>Run FLUX</button>
+        </div>
+        <div class="image-card">
+          <img id="guideImg" alt="Edited image">
+          <span class="image-label">Edited image</span>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-number">3</span>
+          <div>
+            <h2>Apply in 3D</h2>
+            <p>The second-camera panel is the honest test. A part that only works from the edit camera is not solved.</p>
+          </div>
+        </div>
+        <button id="applyBtn" class="button primary" disabled>Apply edit to splat</button>
+        <div class="image-card">
+          <img id="previewImg" alt="Second camera preview">
+          <span class="image-label">Second camera check</span>
+        </div>
+        <div id="report" class="report"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
