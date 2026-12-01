@@ -186,10 +186,11 @@ python -m remi_adjust.partgen \
   --guide edited.png \
   --mask mask.png \
   --view view.json \
-  --out runs/partgen-edit
+  --out runs/partgen-edit \
+  --preview runs/partgen-edit/preview.png
 ```
 
-It appends Gaussians and leaves the source rows untouched. It is an experimental negative result for new geometry: see [`examples/new-part-pilot`](examples/new-part-pilot).
+`--preview` writes the source, guide, edit-camera result, and second-camera result side by side. It appends Gaussians and leaves the source rows untouched. It is an experimental negative result for new geometry: see [`examples/new-part-pilot`](examples/new-part-pilot).
 
 ## IDOL latent pilot
 

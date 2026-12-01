@@ -44,14 +44,17 @@ python scripts/flux_edit.py \
   --out runs/knob/flux-knob-512.png --steps 10 --seed 11
 ```
 
-The part generator can be run on a calibrated guide with:
+Test the part generator on the calibrated FLUX guide with one command:
 
 ```sh
 python -m remi_adjust.partgen --checkpoint partgen.pt \
   --splat ../idol-patch-pilot/mushroom-source.npz \
   --before before-synthetic.png --guide flux-knob-80.png --mask flux-knob-mask-80.png \
-  --view ../idol-patch-pilot/view.json --out runs/partgen-flux
+  --view ../idol-patch-pilot/view.json --out runs/partgen-flux \
+  --preview runs/partgen-flux/preview.png
 ```
+
+`preview.png` shows four panels: source, edited guide, result from the edit camera, and result from the second camera. The last panel is the failure this example documents: the added part looks plausible from the edit camera but collapses to a thin sliver from the second camera.
 
 ## What this means
 

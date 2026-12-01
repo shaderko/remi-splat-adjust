@@ -6,12 +6,25 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from PIL import Image, ImageDraw, ImageFont
 from torch import nn
 from torch.nn import functional as F
 
-from .data import MAX_SPLATS, SH0, WIDTHS, load_archive, load_mask, load_rgb, read_view, save_archive, validate
+from .data import (
+    MAX_SPLATS,
+    SH0,
+    WIDTHS,
+    Camera,
+    load_archive,
+    load_mask,
+    load_rgb,
+    read_view,
+    save_archive,
+    validate,
+)
+from .demo import as_image
 from .partdata import CROP, LAYERS, _crop, _square_box
-from .synthetic import render_depth
+from .synthetic import render, render_depth
 
 INPUT_CHANNELS = 8
 
@@ -156,11 +169,30 @@ def generate(model, prepared, source, threshold=.5, max_points=8192):
     return result, [len(part["positions"])]
 
 
+def preview(path, source, result, before, guide, camera, view_path):
+    panels = [("Source", before), ("Edited guide", guide), ("Result, edit camera", render(result, camera))]
+    view = json.loads(Path(view_path).read_text(encoding="utf-8"))
+    if "validation_camera" in view:
+        c = view["validation_camera"]
+        side = Camera(np.asarray(c["world_to_camera"]), np.asarray(c["K"]), c["width"], c["height"])
+        panels.append(("Result, second camera", render(result, side)))
+    tile = 180
+    sheet = Image.new("RGB", (len(panels) * tile, tile + 38), "#eef2f8")
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default(size=13)
+    for i, (label, image) in enumerate(panels):
+        draw.text((i * tile + 6, 12), label, font=font, fill="#183049")
+        sheet.paste(as_image(image).resize((tile - 4, tile - 4), Image.Resampling.BICUBIC), (i * tile, 38))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("checkpoint", "splat", "before", "guide", "mask", "view", "out"):
         p.add_argument(f"--{key}", type=Path, required=True)
     p.add_argument("--threshold", type=float, default=.5)
+    p.add_argument("--preview", type=Path, help="Optional comparison PNG for edit and second cameras")
     args = p.parse_args(argv)
     if args.out.exists():
         p.error("Use a new output directory")
@@ -174,11 +206,15 @@ def main(argv=None):
     model.eval()
     camera, _ = read_view(args.view)
     source = load_archive(args.splat)
-    prepared = prepare(source, camera, load_rgb(args.before), load_rgb(args.guide), load_mask(args.mask))
+    before, guide = load_rgb(args.before), load_rgb(args.guide)
+    prepared = prepare(source, camera, before, guide, load_mask(args.mask))
     result, report = generate(model, prepared, source, args.threshold)
     args.out.mkdir(parents=True, exist_ok=False)
     save_archive(args.out / "splats.npz", result)
     (args.out / "part.json").write_text(json.dumps({"parts": report}, indent=2), encoding="utf-8")
+    if args.preview:
+        preview(args.preview, source, result, before, guide, camera, args.view)
+        print(f"Preview: {args.preview}")
     print(f"Added {len(result['positions']) - len(source['positions'])} Gaussians")
 
 
