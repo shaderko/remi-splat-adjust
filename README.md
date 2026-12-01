@@ -25,7 +25,7 @@ source splats.npz ──► calibrated render ──► image edit + mask
               edited splats.npz + row-level report
 ```
 
-## Two approaches
+## Approaches
 
 ### 1. Splat-only editor
 
@@ -46,6 +46,10 @@ IDOL and TripoSplat share the same image encoders and a latent Gaussian decoder.
 A lightweight adapter selects which proposals to add, using the source geometry, the before/after images, and the edit mask. The IDOL denoiser is not retrained and the latent is not modified. Existing Gaussian rows are copied verbatim.
 
 This path is deliberately narrow: it restores surface that is already represented in the latent. It cannot delete floaters or invent a genuinely new part.
+
+### 3. New-part generator (experimental)
+
+A small layered generator predicts depth, scale, color, and opacity for new pixels from the edited guide, the source depth, and the mask. It is trained on synthetic attached parts. This is the first attempt at geometry outside the source latent; the current result is a shallow shell rather than a compact part. The experiment and failure analysis are in [`examples/new-part-pilot`](examples/new-part-pilot).
 
 ## What we verified
 
@@ -68,6 +72,26 @@ Eight cases had a visible target change from the second camera; both IDOL varian
 
 Full artifacts and numbers: [`examples/idol-patch-pilot`](examples/idol-patch-pilot).
 
+### New-part pilot
+
+The frozen decoder cannot add geometry that is not in its latent. To test that boundary, we attached a synthetic cyan knob to a held-out mushroom and tried three ways to carry the edit into 3D:
+
+- **Frozen IDOL add-only:** added 0 Gaussians.
+- **2D card:** cast the edited pixels onto a local surface plane.
+- **Layered part generator:** a 482,739-parameter model trained on 900 synthetic attached parts, predicting three depth layers per edited pixel.
+
+| Method | Edit-camera MAE ↓ | Second-camera MAE ↓ |
+|---|---:|---:|
+| Source | 0.317 | 0.344 |
+| 2D card | **0.118** | 0.305 |
+| Layered part generator | 0.211 | **0.297** |
+
+The part generator is a **negative result**: it slightly improves the second view but is worse than the 2D card at matching the guide, and it still produces a shallow shell rather than a compact knob. A local FLUX.2 Klein edit of the same knob shows the same failure from the second camera.
+
+![New-part comparison](examples/new-part-pilot/synthetic-comparison.png)
+
+The next experiment is multi-view supervision or a stronger 3D shape prior, not another single-view depth layer. Full artifacts and commands: [`examples/new-part-pilot`](examples/new-part-pilot).
+
 ### Procedural smoke test
 
 The splat-only editor's 114,520-parameter checkpoint reached F1 **1.00 update / 1.00 delete / 0.99 birth-cell** on 80 held-out procedural scenes. These scenes test the mechanics, not production quality.
@@ -84,8 +108,13 @@ The splat-only editor's 114,520-parameter checkpoint reached F1 **1.00 update / 
 | `remi_adjust/idol_cache.py` | Capture the IDOL latent and an independent proposal bank |
 | `remi_adjust/idol_repair.py` | Add-only proposal selector and CLI |
 | `remi_adjust/idol_bench.py` | Held-out object benchmark with second-view scoring |
+| `remi_adjust/partdata.py` | Synthetic attached-part data and layered 3D targets |
+| `remi_adjust/partgen.py` | Layered part generator and CLI |
+| `remi_adjust/parttrain.py` | Train the part generator on synthetic parts |
+| `scripts/flux_edit.py` | Local FLUX.2 Klein image editing, optional |
 | `scripts/render_native_pair.py` | Blender 5.3 native render of source vs. repaired archive |
 | `examples/idol-patch-pilot` | Sample source, target, bank, views, and results |
+| `examples/new-part-pilot` | Cyan-knob new-part experiment, checkpoints, and failure analysis |
 
 ## Quick start
 
@@ -132,6 +161,35 @@ python -m remi_adjust edit \
 ```
 
 The patch is a cube aligned to the edit camera. Choose its center on or near the part to change. `--threshold` controls when an operation is accepted; `--max-new` caps births. The CLI does not export camera metadata from Blender yet.
+
+### Local image editing
+
+[`scripts/flux_edit.py`](scripts/flux_edit.py) runs FLUX.2 Klein 4B locally. It keeps the input square and returns a pixel-aligned edit for the calibrated mask. Install the optional stack with `pip install -e ".[flux]"`; the first run downloads about 16 GB of public weights.
+
+```sh
+python scripts/flux_edit.py \
+  --image render.png \
+  --prompt "Add a small cyan knob to the upper-left of the cap. Keep the mushroom, camera, framing, and lighting unchanged." \
+  --out edited.png --steps 10
+```
+
+### Generate a new part
+
+The layered part generator is trained from synthetic attached parts:
+
+```sh
+python -m remi_adjust.parttrain --out runs/partgen.pt
+python -m remi_adjust.partgen \
+  --checkpoint runs/partgen.pt \
+  --splat source.npz \
+  --before render.png \
+  --guide edited.png \
+  --mask mask.png \
+  --view view.json \
+  --out runs/partgen-edit
+```
+
+It appends Gaussians and leaves the source rows untouched. It is an experimental negative result for new geometry: see [`examples/new-part-pilot`](examples/new-part-pilot).
 
 ## IDOL latent pilot
 
@@ -190,9 +248,9 @@ The cache must come from the same IDOL generation and coordinate frame as the so
 
 ## Limitations and next steps
 
-1. **New geometry outside the latent.** The frozen decoder can only select proposals that its latent already supports. The next experiment is a real edited render that asks for a new part, compared with generating only that part and attaching it. A residual adapter on the matched latent and decoder is the likely follow-up.
+1. **New geometry outside the latent.** The frozen decoder can only select proposals that its latent already supports. A first layered part generator produced a shallow shell, not a compact knob; the 2D card still won on the guide view. The next step is multi-view supervision or a stronger 3D shape prior, or a residual adapter on the matched latent and decoder.
 2. **Delete and reshape on real assets.** The splat-only editor can predict these operations, but the first real-asset transfer pilot produced many unintended edits inside the patch. It needs real labeled pairs or render-based supervision, not only synthetic bootstrapping.
-3. **Multi-view consistency.** A single edited image is underconstrained. Train and evaluate with held-out cameras, and add differentiable rendering or multi-view targets before claiming a shape edit is correct.
+3. **Multi-view consistency.** A single edited image is underconstrained. The new-part pilot confirms this: the guide view looks plausible while the second view exposes a flat or spiky part. Train and evaluate with held-out cameras, and add differentiable rendering or multi-view targets before claiming a shape edit is correct.
 4. **Density control.** The splat-only birth head emits at most one Gaussian per cell. Missing-part training needs variable-density births and better floater handling.
 5. **Remi integration.** The intended workflow is: render from the current splat, send the image and mask to an editor, run the local repair, and reload the new `splats.npz` in the scene. Camera export and UI wiring are not implemented yet.
 
@@ -201,9 +259,10 @@ The cache must come from the same IDOL generation and coordinate frame as the so
 - Remi Blender add-on: <https://github.com/shaderko/remi-blender-addon>
 - TripoSplat: *Generative 3D Gaussians with Learned Density Control*, <https://arxiv.org/abs/2605.16355>, <https://github.com/VAST-AI-Research/TripoSplat>
 - IDOL: <https://github.com/speridlabs/idol-sdk>, <https://huggingface.co/speridlabs/idol>
+- FLUX.2 Klein: <https://huggingface.co/black-forest-labs/FLUX.2-klein-4B>
 - 3D Gaussian Splatting: <https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/>
 
-The pilot uses official IDOL SDK example images. Its source and target splats are included for inspection, not as a training set. Upstream code, weights, and example images keep their own licenses: TripoSplat and IDOL are MIT/Apache-2.0 respectively, DINOv3 has a separate model license, and FLUX.2 VAE has its own terms. No model weights are redistributed here.
+The pilot uses official IDOL SDK example images. Its source and target splats are included for inspection, not as a training set. Upstream code, weights, and example images keep their own licenses: TripoSplat and IDOL are MIT/Apache-2.0 respectively, FLUX.2 Klein is Apache-2.0, DINOv3 has a separate model license, and FLUX.2 VAE has its own terms. No model weights are redistributed here.
 
 ## License
 

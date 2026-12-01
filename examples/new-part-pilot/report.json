@@ -1,0 +1,51 @@
+{
+  "target": "synthetic cyan knob on a held-out IDOL mushroom",
+  "edit_camera": {
+    "source": {
+      "input_mae": 0.3170844614505768,
+      "output_mae": 0.3170844614505768,
+      "outside_error_mae": 1.807803892006632e-05
+    },
+    "card": {
+      "input_mae": 0.3170844614505768,
+      "output_mae": 0.11832471936941147,
+      "outside_error_mae": 0.0010457868920639157
+    },
+    "partgen": {
+      "input_mae": 0.3170844614505768,
+      "output_mae": 0.21146650612354279,
+      "outside_error_mae": 0.0006745863356627524
+    }
+  },
+  "second_camera": {
+    "source": {
+      "input_mae": 0.3440047800540924,
+      "output_mae": 0.3440047800540924,
+      "outside_error_mae": 1.3279998711368535e-05
+    },
+    "card": {
+      "input_mae": 0.3440047800540924,
+      "output_mae": 0.30512911081314087,
+      "outside_error_mae": 0.0012861735885962844
+    },
+    "partgen": {
+      "input_mae": 0.3440047800540924,
+      "output_mae": 0.2967020869255066,
+      "outside_error_mae": 0.0016532298177480698
+    }
+  },
+  "idol_add_only": {
+    "added": 0,
+    "second_mae": 0.3440047800540924
+  },
+  "flux_knob": {
+    "partgen_added": 144,
+    "edit_mae_before": 0.06263578683137894,
+    "edit_mae_after": 0.05353985354304314
+  },
+  "partgen_training": {
+    "objects": 900,
+    "val_exist_f1": 0.721,
+    "val_z_mae_normalized": 0.541
+  }
+}

@@ -54,6 +54,41 @@ def render(arrays, camera):
     return canvas
 
 
+
+def render_depth(arrays, camera):
+    """Approximate expected depth and alpha using the same CPU splat loop."""
+    view = camera.camera_points(arrays["positions"])
+    uv = camera.pixels(view)
+    cols = Rotation.from_quat(arrays["rotations"], scalar_first=True).as_matrix()
+    axes = (camera.R @ cols) * arrays["scales"][:, None, :]
+    z = np.maximum(1e-4, view[:, 2])
+    jac = np.zeros((len(z), 2, 3))
+    jac[:, :, :2] = camera.K[:2, :2] / z[:, None, None]
+    jac[:, :, 2] = -(view[:, :2] @ camera.K[:2, :2].T) / z[:, None] ** 2
+    axes = jac @ axes
+    cov = axes @ axes.transpose(0, 2, 1) + .2 * np.eye(2)
+    inv = np.linalg.inv(cov)
+    rad = 3.5 * np.sqrt(np.diagonal(cov, axis1=1, axis2=2))
+    depth = np.zeros((camera.height, camera.width), dtype=np.float32)
+    alpha = np.zeros_like(depth)
+    for i in np.argsort(-view[:, 2], kind="stable"):
+        if view[i, 2] <= 1e-4:
+            continue
+        x0, y0 = np.floor(uv[i] - rad[i]).astype(int).clip(0, [camera.width, camera.height])
+        x1, y1 = (np.ceil(uv[i] + rad[i]).astype(int) + 1).clip(0, [camera.width, camera.height])
+        if x1 <= x0 or y1 <= y0:
+            continue
+        x = np.arange(x0, x1) + .5 - uv[i, 0]
+        y = np.arange(y0, y1)[:, None] + .5 - uv[i, 1]
+        a = inv[i, 0, 0] * x*x + 2 * inv[i, 0, 1] * x*y + inv[i, 1, 1] * y*y
+        a = arrays["opacities"][i] * np.exp(-.5 * a)
+        d = depth[y0:y1, x0:x1]
+        prev = alpha[y0:y1, x0:x1]
+        d[:] = (view[i, 2] * a + d * prev) / np.maximum(a + prev, 1e-6)
+        alpha[y0:y1, x0:x1] = a + prev * (1 - a)
+    return depth, alpha
+
+
 def gaussian_rows(xyz, sigma, rgb, alpha):
     rows = np.zeros((len(xyz), PARAMS), dtype=np.float32)
     rows[:, :3] = xyz
