@@ -1,0 +1,36 @@
+{
+  "summary": {
+    "no_idol_plane": {
+      "guide_mae_before": 0.14409337523910734,
+      "guide_mae_after": 0.06924948323931959,
+      "second_mae_before": 0.1445702248149448,
+      "second_mae_after": 0.08608854934573174,
+      "second_mae_outside": 3.457482619574471e-05,
+      "second_view_wins": 8,
+      "avg_added": 35.44444444444444
+    },
+    "idol_geometry_rgb_selector": {
+      "guide_mae_before": 0.14409337523910734,
+      "guide_mae_after": 0.03670144432948695,
+      "second_mae_before": 0.1445702248149448,
+      "second_mae_after": 0.03323934992982282,
+      "second_mae_outside": 3.2442080963966826e-05,
+      "second_view_wins": 8,
+      "avg_added": 581.5555555555555,
+      "precision": 0.9421965317919075,
+      "recall": 0.740909090909091
+    },
+    "idol_full": {
+      "guide_mae_before": 0.14409337523910734,
+      "guide_mae_after": 0.043726955643958516,
+      "second_mae_before": 0.1445702248149448,
+      "second_mae_after": 0.042901693325903684,
+      "second_mae_outside": 4.1715471124822066e-05,
+      "second_view_wins": 8,
+      "avg_added": 604.0,
+      "precision": 0.7512953367875648,
+      "recall": 0.6590909090909091
+    }
+  },
+  "case": "food-mushroom-00"
+}

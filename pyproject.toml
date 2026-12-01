@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "remi-splat-adjust"
+version = "0.1.0"
+description = "Image-guided local editing for existing Remi Gaussian splats"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-only"
+dependencies = [
+  "numpy>=1.26",
+  "Pillow>=10",
+  "scipy>=1.14",
+  "torch>=2.4",
+]
+
+[project.optional-dependencies]
+# Loads the installed Remi TripoSplat/IDOL DINOv3 vendor module.
+dinov3 = ["safetensors>=0.4", "torchvision"]
+# Needed only for the local IDOL capture path.
+idol = [
+  "diffusers>=0.43",
+  "huggingface-hub>=1.32",
+  "plyfile>=1.1.3",
+  "tensordict>=0.15.6",
+  "tqdm",
+  "transformers>=5.24",
+]
+dev = ["ruff>=0.9"]
+
+[project.scripts]
+remi-adjust = "remi_adjust.__main__:main"
+remi-bootstrap = "remi_adjust.bootstrap:main"
+remi-idol-cache = "remi_adjust.idol_cache:main"
+remi-idol-bench = "remi_adjust.idol_bench:main"
+remi-idol-repair = "remi_adjust.idol_repair:main"
+
+[tool.setuptools.packages.find]
+include = ["remi_adjust*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
